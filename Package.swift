@@ -27,7 +27,8 @@ let package = Package(
             name: "ConformanceTests",
             dependencies: ["TZ", "TZData"],
             resources: [
-                .copy("Fixtures")
+                .copy("Fixtures"),
+                .copy("RFCExamples"),
             ]
         ),
     ]
