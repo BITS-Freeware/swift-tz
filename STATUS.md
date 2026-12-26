@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M0
-- **Last done:** M0 skeleton (2026-12-26): packages TZ and TZData, vendored tzdata/tzcode 2026f, scripts/build-data.sh + check.sh + run-bounded.py + compact-zdump.py, CI (ubuntu + macos), 601 compiled zones + 601 zone fixtures + 601 footer fixtures, conformance harness stub. `scripts/check.sh` passes locally.
-- **Next step:** M0 closeout — record the starting pass counts here, push, confirm CI green on both platforms.
+- **Current milestone:** M1
+- **Last done:** M0 closeout (2026-12-26): CI green on `0564acb` (ubuntu + macos), `scripts/check.sh` green locally, starting pass counts recorded below.
+- **Next step:** M1 — the TZif reader (RFC 9636 versions 1–4).
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -23,3 +23,4 @@
 - 2026-12-26: repository set up with README, AGENTS, ROADMAP, and STATUS.
 - 2026-12-26: M0 skeleton — packages, vendored tzdata/tzcode 2026f, build
   and check scripts, CI, compiled data, fixtures, harness stub.
+- 2026-12-26: M0 closeout — CI green on 0564acb, pass counts recorded.
