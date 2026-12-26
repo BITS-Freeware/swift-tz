@@ -10,8 +10,11 @@ public struct TZifDataBlock: Sendable {
     public let transitionTypes: [UInt8]
     /// Local time type records.
     public let types: [TZifLocalTimeType]
-    /// NUL-terminated time zone designation strings.
-    public let designations: [String]
+    /// The raw time zone designation octets. A `desigidx` is a byte offset
+    /// into these octets; the designation string is the NUL-terminated run
+    /// starting there. Designations may overlap (one a suffix of another,
+    /// RFC 9636 §3.2), so the octets are kept whole rather than pre-split.
+    public let designations: [UInt8]
     /// Leap-second records (occurrence, correction), strictly ascending.
     public let leapSeconds: [TZifLeapSecond]
     /// Standard/wall indicators (one per type, or empty when isstdcnt == 0).
@@ -23,7 +26,7 @@ public struct TZifDataBlock: Sendable {
         transitionTimes: [Int64],
         transitionTypes: [UInt8],
         types: [TZifLocalTimeType],
-        designations: [String],
+        designations: [UInt8],
         leapSeconds: [TZifLeapSecond],
         isStandard: [Bool],
         isUT: [Bool]
@@ -35,6 +38,17 @@ public struct TZifDataBlock: Sendable {
         self.leapSeconds = leapSeconds
         self.isStandard = isStandard
         self.isUT = isUT
+    }
+
+    /// The designation string at the byte offset `index` (RFC 9636 §3.2: the
+    /// NUL-terminated string of octets starting at position `index`).
+    public func designation(at index: Int) -> String {
+        guard index >= 0, index < designations.count else { return "" }
+        var end = index
+        while end < designations.count, designations[end] != 0 {
+            end += 1
+        }
+        return decodesASCII(ArraySlice(designations[index ..< end]))
     }
 }
 

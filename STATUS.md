@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M3
-- **Last done:** M2 POSIX TZ strings (2026-12-26): `POSTZParser` parses the TZ string with the RFC 9636 extensions (quoted abbreviations, Jn/n/Mm.w.d rules, hours -167..167, all-year DST, negative offsets, optional dst offset); `POSTZEvaluator` gives the offset/abbreviation/DST flag at any instant and every transition in a year (northern and southern hemisphere); the footer conformance test checks >100 zones' 2100–2500 transitions against the `zdump` fixtures with zero mismatches. CI green on `44da051`.
-- **Next step:** M3 — UTC to local: offset, abbreviation, and DST flag at any instant from the transitions and then the footer, with a fast search; the database as a value (zone names, links, zone1970.tab/zone.tab metadata, loading from TZData or a directory).
+- **Last done:** M3 UTC-to-local core (2026-12-26): `Zone.localTime(at:)` gives the offset, abbreviation, and DST flag at any instant — binary search over the transition table, the POSIX footer evaluator past the last transition, time type 0 before the first. Designations resolved from the raw octets at the byte-offset `desigidx` (designations may overlap). `UTCToLocalConformanceTests` checks every zdump transition 1800–2100 for every zone: zero mismatches. `scripts/check.sh` green.
+- **Next step:** M3 closeout — push, confirm CI green; then the database-as-a-value part (zone names, links, zone1970.tab/zone.tab metadata, loading from TZData or a directory) and M4 (local to UTC).
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -30,3 +30,5 @@
 - 2026-12-26: M2 POSIX TZ strings — parser, evaluator, footer conformance
   (>100 zones, zero mismatches), check.sh green.
 - 2026-12-26: M2 closeout — CI fix 44da051 (skip .tab fixtures), CI green.
+- 2026-12-26: M3 UTC-to-local core — Zone.localTime, designation byte-offset
+  resolution, footer fallback; every zdump transition matches, check.sh green.

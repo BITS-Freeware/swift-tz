@@ -180,9 +180,13 @@ func readDataBlock(
         types.append(TZifLocalTimeType(utoff: utoff, isDST: dstByte == 1, designationIndex: desigIdx))
     }
 
-    // Time zone designations.
+    // Time zone designations. Keep the raw octets: a designation index is a
+    // byte offset, and designations may overlap (one a suffix of another,
+    // RFC 9636 §3.2), so the string at an index is read from the octets, not
+    // from a pre-split list.
     let charBytes = try p.take(header.charcnt, rule: "RFC 9636 §3.2")
-    let designations = try splitDesignations(charBytes)
+    try checkDesignationsTerminated(charBytes)
+    let designations = charBytes
 
     // Leap-second records.
     let leapRecordSize = timeSize + 4
@@ -237,29 +241,19 @@ func readDataBlock(
         isUT: isUT)
 }
 
-/// Split the designation octets into NUL-terminated strings (§3.2). A NUL
-/// octet MUST exist at or after each designation's start.
-func splitDesignations(_ bytes: [UInt8]) throws -> [String] {
-    var out: [String] = []
-    var start = 0
-    for (i, b) in bytes.enumerated() {
-        if b == 0 {
-            if start <= i {
-                out.append(decodesASCII(ArraySlice(bytes[start ..< i])))
-            } else {
-                out.append("")
-            }
-            start = i + 1
-        }
-    }
-    // The last designation must be NUL-terminated: a NUL MUST exist at or
-    // after every designation index, and the block ends with the last one.
-    if start != bytes.count {
+/// Check that the designation octets are NUL-terminated (§3.2): a NUL MUST
+/// exist at or after every designation index, and the block ends with a NUL.
+func checkDesignationsTerminated(_ bytes: [UInt8]) throws {
+    guard let lastNUL = bytes.lastIndex(of: 0) else {
         throw TZifError(
             rule: "RFC 9636 §3.2",
-            message: "time zone designations must be NUL-terminated; \(bytes.count - start) trailing octet(s) without a NUL")
+            message: "time zone designations must contain a NUL octet")
     }
-    return out
+    if lastNUL != bytes.count - 1 {
+        throw TZifError(
+            rule: "RFC 9636 §3.2",
+            message: "time zone designations must end with a NUL octet; \(bytes.count - 1 - lastNUL) trailing octet(s) after the last NUL")
+    }
 }
 
 /// Decode a designation's octets as ASCII (the encoding is unspecified by

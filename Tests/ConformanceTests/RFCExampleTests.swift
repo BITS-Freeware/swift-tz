@@ -26,7 +26,7 @@ final class RFCExampleTests: XCTestCase {
         XCTAssertEqual(f.version1.types.count, 1)
         XCTAssertEqual(f.version1.types[0].utoff, 0)
         XCTAssertFalse(f.version1.types[0].isDST)
-        XCTAssertEqual(f.version1.designations, ["UTC"])
+        XCTAssertEqual(f.version1.designations, [0x55, 0x54, 0x43, 0x00])  // "UTC\0"
         XCTAssertEqual(f.version1.leapSeconds.count, 27)
         // The first leap second is 1972-06-30T23:59:60Z, correction 1.
         XCTAssertEqual(f.version1.leapSeconds[0].occurrence, 78796800)
