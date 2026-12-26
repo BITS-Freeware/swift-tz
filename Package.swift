@@ -11,7 +11,8 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "TZ"
+            name: "TZ",
+            dependencies: ["TZData"]
         ),
         .target(
             name: "TZData",

@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M3
-- **Last done:** M3 UTC-to-local core (2026-12-26): `Zone.localTime(at:)` gives the offset, abbreviation, and DST flag at any instant — binary search over the transition table, the POSIX footer evaluator past the last transition, time type 0 before the first. Designations resolved from the raw octets at the byte-offset `desigidx` (designations may overlap). `UTCToLocalConformanceTests` checks every zdump transition 1800–2100 for every zone: zero mismatches. `scripts/check.sh` green.
-- **Next step:** M3 closeout — push, confirm CI green; then the database-as-a-value part (zone names, links, zone1970.tab/zone.tab metadata, loading from TZData or a directory) and M4 (local to UTC).
+- **Last done:** M3 UTC to local (2026-12-26): `Zone.localTime(at:)` (binary search over transitions, POSIX footer past the last, type 0 before the first; designations from raw octets at the byte-offset `desigidx`); `Database` as a value (zone names, links, `zone1970.tab` metadata, loading from `TZData` or a directory). `UTCToLocalConformanceTests` checks every zdump transition 1800–2100 for every zone: zero mismatches. 6 database tests. `scripts/check.sh` green.
+- **Next step:** M3 closeout — push, confirm CI green; then M4 (local to UTC).
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -32,3 +32,5 @@
 - 2026-12-26: M2 closeout — CI fix 44da051 (skip .tab fixtures), CI green.
 - 2026-12-26: M3 UTC-to-local core — Zone.localTime, designation byte-offset
   resolution, footer fallback; every zdump transition matches, check.sh green.
+- 2026-12-26: M3 database as a value — Database.load, links, zone1970.tab,
+  6 tests, check.sh green.
