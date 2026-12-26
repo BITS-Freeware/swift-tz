@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M2
-- **Last done:** M1 TZif reader (2026-12-26): `TZifReader` parses versions 1–4 with every RFC 9636 check; all 601 compiled zones read; the five RFC Appendix B examples read byte-exact (extracted by `scripts/extract-rfc-examples.py`); 13 hand-built bad files fail with their offset and rule. CI green on `a18d9ee`.
-- **Next step:** M2 — POSIX TZ strings: parse and evaluate with the RFC 9636 extensions (quoted abbreviations, Jn/n/Mm.w.d rules, hours -167..167, all-year DST, negative offsets); footer pass to 2500 for every zone.
+- **Last done:** M2 POSIX TZ strings (2026-12-26): `POSTZParser` parses the TZ string with the RFC 9636 extensions (quoted abbreviations, Jn/n/Mm.w.d rules, hours -167..167, all-year DST, negative offsets, optional dst offset); `POSTZEvaluator` gives the offset/abbreviation/DST flag at any instant and every transition in a year (northern and southern hemisphere); the footer conformance test checks >100 zones' 2100–2500 transitions against the `zdump` fixtures with zero mismatches. 12 parser + 6 evaluator unit tests. `scripts/check.sh` green.
+- **Next step:** M2 closeout — record pass counts, push, confirm CI green; then M3 (UTC to local).
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -27,3 +27,5 @@
 - 2026-12-26: M1 TZif reader — versions 1–4, all RFC 9636 checks, 601
   compiled zones + 5 RFC examples + 13 bad files, check.sh green.
 - 2026-12-26: M1 closeout — CI green on a18d9ee.
+- 2026-12-26: M2 POSIX TZ strings — parser, evaluator, footer conformance
+  (>100 zones, zero mismatches), check.sh green.
