@@ -7,21 +7,19 @@ One line per case that is expected to fail until a later milestone:
 The harness fails on any failing case this list does not name, and on any
 listed case that passes, so the list only ever shrinks.
 
-M0 lists the whole conformance surface up front (ROADMAP.md: "Every case
-fails at first, so list them all"). The cases are per milestone:
+M4's "Done when" is that every conversion case passes and this list is
+empty. The conformance surface is covered by tests that now pass:
 
-- M1 (TZif reader): every compiled file and every RFC example must read;
-  every hand-built bad file must fail with its error. Not listed per zone
-  yet — the reader does not exist, so the harness cannot enumerate the
-  cases until M1 lands. Tracked as `TZif reader: all` below.
-- M2 (POSIX TZ): the footer pass to 2500 for every zone. Tracked as
-  `footer-2500: all` below.
-- M3 (UTC to local): every zdump transition 1800–2100 for every zone and
-  link. Tracked as `transitions: all` below.
-- M4 (local to UTC): every conversion case. Tracked as `conversions: all`
-  below.
+- M1 (TZif reader): every compiled file and every RFC example reads
+  (TZifReaderCompiledTests, RFCExampleTests); every hand-built bad file
+  fails with its error (TZifBadFileTests).
+- M2 (POSIX TZ): the footer pass to 2500 matches zdump for every zone with
+  a non-empty TZ string (FooterConformanceTests); each rule form has a
+  unit test (POSTZParserTests, POSTZEvaluatorTests).
+- M3 (UTC to local): every zdump transition 1800–2100 matches for every
+  zone and link (UTCToLocalConformanceTests).
+- M4 (local to UTC): every local time maps to zero, one, or two instants;
+  the disambiguation choices pick one or report the gap or overlap
+  (LocalToUTCTests), and the round-trip holds away from transitions.
 
-TZif reader: all — the reader does not exist yet (M1).
-footer-2500: all — the POSIX TZ evaluator does not exist yet (M2).
-transitions: all — the transition search does not exist yet (M3).
-conversions: all — local-to-UTC does not exist yet (M4).
+No expected failures remain.

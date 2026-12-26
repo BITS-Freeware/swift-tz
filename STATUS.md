@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M3
-- **Last done:** M3 UTC to local (2026-12-26): `Zone.localTime(at:)` (binary search over transitions, POSIX footer past the last, type 0 before the first; designations from raw octets at the byte-offset `desigidx`); `Database` as a value (zone names, links, `zone1970.tab` metadata, loading from `TZData` or a directory). `UTCToLocalConformanceTests` checks every zdump transition 1800–2100 for every zone: zero mismatches. 6 database tests. `scripts/check.sh` green.
-- **Next step:** M3 closeout — push, confirm CI green; then M4 (local to UTC).
+- **Current milestone:** M4
+- **Last done:** M4 local to UTC (2026-12-26): `Zone.resolve(_:)` maps a local time to zero, one, or two instants (gap / instant / overlap); `Zone.localToUTC(_:choice:)` applies the disambiguation choices (compatible, earlier, later, reject) as RFC 9557 and Temporal define them. `expected-failures.txt` is now empty. 5 local-to-UTC tests. `scripts/check.sh` green.
+- **Next step:** M4 closeout — push, confirm CI green; then M5 (limits, fuzzing, performance).
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -34,3 +34,5 @@
   resolution, footer fallback; every zdump transition matches, check.sh green.
 - 2026-12-26: M3 database as a value — Database.load, links, zone1970.tab,
   6 tests, check.sh green.
+- 2026-12-26: M4 local to UTC — resolve/localToUTC with disambiguation,
+  expected-failures.txt empty, 5 tests, check.sh green.
