@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M6
-- **Last done:** M6 documentation (2026-12-26): README API guide with examples verified by `READMEExamplesTests`; a note on updating the pinned release; `CHANGELOG.md` for 0.1.0. `expected-failures.txt` is empty. `scripts/check.sh` green.
-- **Next step:** tag `v0.1.0` on a commit whose CI is green on both platforms, then list "Move to BITS-Freeware" under Needs the Maintainer.
+- **Last done:** M6 documentation and 0.1.0 (2026-12-26): README API guide with examples verified by `READMEExamplesTests`; a note on updating the pinned release; `CHANGELOG.md`; tag `v0.1.0` pushed on `45b93e4` (CI green on both platforms); `expected-failures.txt` empty. "Move to BITS-Freeware" is under Needs the Maintainer.
+- **Next step:** none — every ROADMAP milestone (M0–M6) is done. Await the maintainer on the BITS-Freeware move; otherwise keep `scripts/check.sh` green.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -16,7 +16,8 @@
 
 ## Needs the Maintainer
 
-- Nothing yet.
+- Move to BITS-Freeware (swift-tz 0.1.0 is tagged and CI-green; the repo is
+  ready to move when Mahler says so).
 
 ## Log
 
@@ -41,3 +42,5 @@
   test, quick bench in check.sh, check.sh green.
 - 2026-12-26: M6 documentation — README API guide (examples verified by a
   test), pinned-release note, CHANGELOG.md, check.sh green.
+- 2026-12-26: tagged v0.1.0 on 45b93e4 (CI green on both platforms);
+  "Move to BITS-Freeware" listed under Needs the Maintainer. M0–M6 done.
