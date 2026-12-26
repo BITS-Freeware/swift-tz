@@ -68,12 +68,14 @@ cp "$DATA_DIR/iso3166.tab" "$BUILD_TMP/zoneinfo/iso3166.tab"
 echo "writing zdump fixtures ..."
 mkdir -p "$BUILD_TMP/fixtures"
 COMPACT="$ROOT/scripts/compact-zdump.py"
-find "$BUILD_TMP/zoneinfo" -type f | while read -r f; do
+# Only real zone files get fixtures; the .tab metadata files are not TZif
+# data and zdump rejects them ("Inappropriate file type or format").
+find "$BUILD_TMP/zoneinfo" -type f ! -name "*.tab" | while read -r f; do
     rel="${f#"$BUILD_TMP/zoneinfo/"}"
     out="$BUILD_TMP/fixtures/$(echo "$rel" | tr '/' '_').txt"
     "$BUILD_TMP/zdump" -v -c 1800,2100 "$f" 2>/dev/null | python3 "$COMPACT" > "$out"
 done
-find "$BUILD_TMP/zoneinfo" -type f | while read -r f; do
+find "$BUILD_TMP/zoneinfo" -type f ! -name "*.tab" | while read -r f; do
     rel="${f#"$BUILD_TMP/zoneinfo/"}"
     out="$BUILD_TMP/fixtures/$(echo "$rel" | tr '/' '_').footer.txt"
     "$BUILD_TMP/zdump" -v -c 2100,2500 "$f" 2>/dev/null | python3 "$COMPACT" > "$out"
