@@ -5,6 +5,10 @@ import PackageDescription
 
 let package = Package(
     name: "swift-tz",
+    platforms: [
+        .macOS(.v13),
+        .iOS(.v16),
+    ],
     products: [
         .library(name: "TZ", targets: ["TZ"]),
         .library(name: "TZData", targets: ["TZData"]),
@@ -31,6 +35,16 @@ let package = Package(
                 .copy("Fixtures"),
                 .copy("RFCExamples"),
             ]
+        ),
+        .executableTarget(
+            name: "fuzz",
+            dependencies: ["TZ", "TZData"],
+            path: "Sources/fuzz"
+        ),
+        .executableTarget(
+            name: "bench",
+            dependencies: ["TZ", "TZData"],
+            path: "Sources/bench"
         ),
     ]
 )

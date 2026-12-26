@@ -45,8 +45,15 @@ public struct TZifDataBlock: Sendable {
     public func designation(at index: Int) -> String {
         guard index >= 0, index < designations.count else { return "" }
         var end = index
+        var length = 0
         while end < designations.count, designations[end] != 0 {
             end += 1
+            length += 1
+            // Limit the abbreviation length (M5): a designation with no NUL
+            // within the limit is rejected rather than read to the end.
+            if length > TZifLimits.maxAbbreviationLength {
+                return ""
+            }
         }
         return decodesASCII(ArraySlice(designations[index ..< end]))
     }

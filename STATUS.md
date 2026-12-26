@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M4
-- **Last done:** M4 local to UTC (2026-12-26): `Zone.resolve(_:)` maps a local time to zero, one, or two instants (gap / instant / overlap); `Zone.localToUTC(_:choice:)` applies the disambiguation choices (compatible, earlier, later, reject) as RFC 9557 and Temporal define them. `expected-failures.txt` is now empty. 5 local-to-UTC tests. `scripts/check.sh` green.
-- **Next step:** M4 closeout — push, confirm CI green; then M5 (limits, fuzzing, performance).
+- **Current milestone:** M5
+- **Last done:** M5 limits, fuzzing, performance (2026-12-26): `TZifLimits` caps file size, transition/type/leap/designation counts, and abbreviation length (each with a test); the 100,000-input seeded fuzz run recorded in `docs/FUZZ.md` with 0 crashes and 0 hangs; the 10M-op benchmark recorded in `docs/PERF.md` (13.3M UTC→local/s, 10.9M local→UTC/s across 598 zones); `LookupGrowthTests` shows lookup grows logarithmically in the transition count; a quick-mode benchmark runs in `scripts/check.sh`. `scripts/check.sh` green.
+- **Next step:** M5 closeout — push, confirm CI green; then M6 (documentation and 0.1.0).
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -36,3 +36,6 @@
   6 tests, check.sh green.
 - 2026-12-26: M4 local to UTC — resolve/localToUTC with disambiguation,
   expected-failures.txt empty, 5 tests, check.sh green.
+- 2026-12-26: M5 limits, fuzzing, performance — TZifLimits + tests, 100k fuzz
+  (0 crashes, docs/FUZZ.md), 10M benchmark (docs/PERF.md), logarithmic lookup
+  test, quick bench in check.sh, check.sh green.

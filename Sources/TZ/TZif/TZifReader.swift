@@ -8,6 +8,7 @@ public enum TZifReader {
     ///
     /// - Throws: `TZifError` when the data breaks any RFC 9636 rule.
     public static func parse(_ bytes: [UInt8]) throws -> TZifFile {
+        try TZifLimits.checkFileSize(bytes.count)
         var p = ByteReader(bytes)
         let (versionOctet, v1Header) = try readHeader(&p, expectVersion: nil)
         // The version octet is NUL for version 1, and the ASCII octets '2',
@@ -128,6 +129,13 @@ func readHeader(_ p: inout ByteReader, expectVersion: Int?) throws -> (Int, TZif
 func readDataBlock(
     _ p: inout ByteReader, header: TZifHeader, timeSize: Int, version: Int
 ) throws -> TZifDataBlock {
+    // Limits before allocating or looping (M5): a hostile count field must
+    // not make the reader allocate without bound.
+    try TZifLimits.checkCount(header.timecnt, maximum: TZifLimits.maxTransitions, what: "timecnt")
+    try TZifLimits.checkCount(header.typecnt, maximum: TZifLimits.maxTypes, what: "typecnt")
+    try TZifLimits.checkCount(header.leapcnt, maximum: TZifLimits.maxLeapSeconds, what: "leapcnt")
+    try TZifLimits.checkCount(
+        header.charcnt, maximum: TZifLimits.maxDesignationBytes, what: "charcnt")
     // Transition times.
     var transitionTimes: [Int64] = []
     transitionTimes.reserveCapacity(header.timecnt)
