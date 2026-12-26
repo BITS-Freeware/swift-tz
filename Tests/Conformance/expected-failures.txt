@@ -1,0 +1,27 @@
+# Expected failures
+
+One line per case that is expected to fail until a later milestone:
+
+    <zone or scope> <case> <reason> <milestone>
+
+The harness fails on any failing case this list does not name, and on any
+listed case that passes, so the list only ever shrinks.
+
+M0 lists the whole conformance surface up front (ROADMAP.md: "Every case
+fails at first, so list them all"). The cases are per milestone:
+
+- M1 (TZif reader): every compiled file and every RFC example must read;
+  every hand-built bad file must fail with its error. Not listed per zone
+  yet — the reader does not exist, so the harness cannot enumerate the
+  cases until M1 lands. Tracked as `TZif reader: all` below.
+- M2 (POSIX TZ): the footer pass to 2500 for every zone. Tracked as
+  `footer-2500: all` below.
+- M3 (UTC to local): every zdump transition 1800–2100 for every zone and
+  link. Tracked as `transitions: all` below.
+- M4 (local to UTC): every conversion case. Tracked as `conversions: all`
+  below.
+
+TZif reader: all — the reader does not exist yet (M1).
+footer-2500: all — the POSIX TZ evaluator does not exist yet (M2).
+transitions: all — the transition search does not exist yet (M3).
+conversions: all — local-to-UTC does not exist yet (M4).
