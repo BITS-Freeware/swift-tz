@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M1
-- **Last done:** M1 TZif reader (2026-12-26): `TZifReader` parses versions 1–4 with every RFC 9636 check; all 601 compiled zones read; the five RFC Appendix B examples read byte-exact (extracted by `scripts/extract-rfc-examples.py`); 13 hand-built bad files fail with their offset and rule. `scripts/check.sh` green (24 tests).
-- **Next step:** M1 closeout — record pass counts, push, confirm CI green; then M2 (POSIX TZ strings).
+- **Current milestone:** M2
+- **Last done:** M1 TZif reader (2026-12-26): `TZifReader` parses versions 1–4 with every RFC 9636 check; all 601 compiled zones read; the five RFC Appendix B examples read byte-exact (extracted by `scripts/extract-rfc-examples.py`); 13 hand-built bad files fail with their offset and rule. CI green on `a18d9ee`.
+- **Next step:** M2 — POSIX TZ strings: parse and evaluate with the RFC 9636 extensions (quoted abbreviations, Jn/n/Mm.w.d rules, hours -167..167, all-year DST, negative offsets); footer pass to 2500 for every zone.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -26,3 +26,4 @@
 - 2026-12-26: M0 closeout — CI green on 0564acb, pass counts recorded.
 - 2026-12-26: M1 TZif reader — versions 1–4, all RFC 9636 checks, 601
   compiled zones + 5 RFC examples + 13 bad files, check.sh green.
+- 2026-12-26: M1 closeout — CI green on a18d9ee.
