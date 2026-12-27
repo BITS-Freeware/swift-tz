@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M6
+- **Current milestone:** M7 (Close the gaps, 0.1.1), added after a review of 0.1.0.
 - **Last done:** M6 documentation and 0.1.0 (2026-12-26): README API guide with examples verified by `READMEExamplesTests`; a note on updating the pinned release; `CHANGELOG.md`; tag `v0.1.0` pushed on `45b93e4` (CI green on both platforms); `expected-failures.txt` empty. "Move to BITS-Freeware" is under Needs the Maintainer.
-- **Next step:** none — every ROADMAP milestone (M0–M6) is done. Await the maintainer on the BITS-Freeware move; otherwise keep `scripts/check.sh` green.
+- **Next step:** M7 step 1: make the UTC-to-local and footer tests fail on a skipped zone and compare full transition lists.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -16,8 +16,7 @@
 
 ## Needs the Maintainer
 
-- Move to BITS-Freeware (swift-tz 0.1.0 is tagged and CI-green; the repo is
-  ready to move when Mahler says so).
+- Move to BITS-Freeware (after M7 and `v0.1.1`).
 
 ## Log
 
