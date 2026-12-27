@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M7 (Close the gaps, 0.1.1), added after a review of 0.1.0.
-- **Last done:** M7 gate 5 (error locations, 2026-12-26): every hand-built bad file's error now gives the byte offset and the RFC 9636 section, not only its message. `TZifError` carries `offset` and `rule`; the designation and leap-second checks now pass the section's start offset so their errors name the offending byte. `TZifBadFileTests.expectError` requires both. All 13 bad-file tests pass. check.sh green.
-- **Next step:** M7 closeout: `expected-failures.txt` empty, `CHANGELOG.md` 0.1.1 entry, tag `v0.1.1` on a green commit, "Move to BITS-Freeware" under Needs the Maintainer.
+- **Last done:** M7 closeout (2026-12-26): all five gates done (entry-by-entry conformance, fat/slim file forms, 319,565 generated conversion cases, system-zoneinfo walk, bad-file error offsets); `expected-failures.txt` empty; `CHANGELOG.md` has a 0.1.1 entry; check.sh green.
+- **Next step:** tag `v0.1.1` on a green commit once CI confirms `126ea16`, then the milestone is complete.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -56,3 +56,5 @@
 - 2026-12-26: M7 gate 5 — error locations (bad-file errors give the byte offset
   and RFC 9636 section; designation and leap-second checks pass the section
   start), check.sh green.
+- 2026-12-26: M7 closeout — all five gates done, expected-failures.txt empty,
+  CHANGELOG.md 0.1.1 entry, check.sh green. Tag v0.1.1 pending CI on 126ea16.
