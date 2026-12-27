@@ -34,6 +34,7 @@ let package = Package(
             resources: [
                 .copy("Fixtures"),
                 .copy("RFCExamples"),
+                .copy("ConversionCases"),
             ]
         ),
         .executableTarget(

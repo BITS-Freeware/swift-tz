@@ -108,6 +108,22 @@ public struct Zone: Sendable {
         return lo
     }
 
+    /// The index of the first element greater than or equal to `value` (the
+    /// standard binary-search lower bound).
+    static func lowerBound(_ array: [Int64], _ value: Int64) -> Int {
+        var lo = 0
+        var hi = array.count
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2
+            if array[mid] < value {
+                lo = mid + 1
+            } else {
+                hi = mid
+            }
+        }
+        return lo
+    }
+
     /// Every transition in `[from, to)`: the instants at which the zone's
     /// local time changes, each with the local time in effect AT that instant
     /// (the new offset, abbreviation, and DST flag), in ascending order.

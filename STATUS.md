@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M7 (Close the gaps, 0.1.1), added after a review of 0.1.0.
-- **Last done:** M7 gate 1 (entry-by-entry conformance, 2026-12-26, `f9e06e8`): `Zone.transitions(inRange:)` returns every transition (table + footer), skipping no-ops zdump does not report; both conformance tests fail on any unloadable zone, assert the fixture zone set equals the compiled set, and compare the full boundary list entry by entry. M7 gate 2 (fat and slim, 2026-12-26): `build-data.sh` compiles 94 zones (one per footer form, plus fixed-offset and leap-second zones) with `zic -b fat` and `zic -b slim` into `Fixtures/FileForms/{fat,slim}/`; `FileFormsConformanceTests` checks each reads and matches the default build's transitions and footer; `--check` covers them. check.sh green.
-- **Next step:** M7 gate 3: `scripts/make-conversion-cases.py` from the zdump fixtures only, with answers for compatible, earlier, later, and reject; a conformance test checks every case.
+- **Last done:** M7 gate 3 (conversion cases, 2026-12-26): `scripts/make-conversion-cases.py` derives 319,565 local-to-UTC cases from the zdump fixtures only (one second and one hour on each side of every transition, the middle of each gap, the middle of each overlap), with the answer for compatible, earlier, later, and reject; `ConversionCasesConformanceTests` checks every case against the library. The cases exposed and fixed three `resolve` bugs: local times before the first transition (the LMT era), the footer consulted for table-region local times, and the footer candidate search missing instants away from a transition. `resolve` now searches a window around the local time and verifies every candidate with `localTime`. check.sh green.
+- **Next step:** M7 gate 4: walk the system zoneinfo on macOS/Linux, read every TZif file, fail on any error, skip with a note only if the directory is missing.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -47,3 +47,6 @@
   fail on unloadable zone, exact fixture zone set), check.sh green.
 - 2026-12-26: M7 gate 2 — fat and slim file forms (94 zones, FileForms
   fixtures, FileFormsConformanceTests, --check covers them), check.sh green.
+- 2026-12-26: M7 gate 3 — conversion cases (make-conversion-cases.py, 319,565
+  cases from the fixtures only, ConversionCasesConformanceTests), fixed three
+  resolve bugs (LMT era, footer guard, footer candidate search), check.sh green.

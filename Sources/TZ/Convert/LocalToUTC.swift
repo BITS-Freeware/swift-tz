@@ -70,41 +70,82 @@ extension Zone {
     /// The instants a local time maps to, without a disambiguation choice:
     /// `.instant`, `.gap`, or `.overlap`.
     public func resolve(_ local: Int64) -> LocalToUTC {
+        // A local time L maps to the instants t where t + offset(t) == L.
+        // The candidate instants are near the transitions that can produce L:
+        // a transition T produces an instant t near T only when |t - T| is at
+        // most the largest offset change, so only the transitions within a
+        // window around L can matter. Find that window with a binary search
+        // over the transition table, then check the instants around each
+        // transition in the window (one second and one hour on each side, the
+        // transition itself, and local - offset for the offset before and
+        // after). Each candidate is verified with localTime, so a candidate
+        // that does not actually map to L is dropped. This is correct for the
+        // table region, the footer region, and the boundary between them,
+        // because localTime(at:) is the single source of truth for the offset
+        // at any instant.
+        var candidates: Set<Int64> = []
         let block = file.effective
-        // A local time L maps to the instants t where
-        //     t + offset(t) == L
-        // i.e. the UTC instant whose local time is L. Candidate instants are
-        // near the transitions: for each transition, the local time just
-        // before and just after it. Search the transition table, then the
-        // footer.
-        var candidates: [Int64] = []
-        // Past the last transition, the footer governs.
-        if let last = transitionTimes.last, let posix {
-            candidates += footerCandidates(local: local, posix: posix, after: last)
+        // The candidate for the era the local time falls in: t = local - offset,
+        // where offset is the offset in effect at the instant `local` (found by
+        // binary search). This candidate is valid for the whole era of that
+        // offset, not just near a transition, so it is always checked. (This
+        // covers a no-jump transition with a zero offset, where the window
+        // below would otherwise miss the candidate.) The verification with
+        // localTime drops it if the offset at t differs (a transition between
+        // t and local).
+        let eraOffset = Int64(localTime(at: local).offset)
+        let eraCand = local - eraOffset
+        if Int64(localTime(at: eraCand).offset) + eraCand == local {
+            candidates.insert(eraCand)
         }
-        // The transition table: for each transition time T, the local time
-        // changes at T. A local time L maps to an instant t if
-        // t + offset(at t) == L. The candidate instants are the transitions
-        // themselves and the instants one second around them.
-        for (i, t) in transitionTimes.enumerated() {
-            // The offset before and after this transition.
-            let beforeType = block.types[Int(block.transitionTypes[max(i - 1, 0)])]
-            let afterType = block.types[Int(block.transitionTypes[i])]
-            // Candidate: the instant t where t + afterType.utoff == local.
-            let cand = local - Int64(afterType.utoff)
-            if cand >= t, localTime(at: cand).offset == afterType.utoff,
-               Int64(localTime(at: cand).offset) + cand == local {
-                candidates.append(cand)
+        // The window: a candidate t = local - offset(t) is within maxOff of
+        // its transition T only when |local - T| <= 2*maxOff (the offset at
+        // the candidate and the offset at the transition can each differ from
+        // local by up to maxOff). Add an hour for the one-hour samples.
+        var maxOff: Int64 = 0
+        for type in block.types {
+            maxOff = max(maxOff, Int64(abs(type.utoff)))
+        }
+        let window = 2 * maxOff + 3600
+        // The transitions in [local - window, local + window].
+        let lo = Self.lowerBound(transitionTimes, local - window)
+        let hi = Self.upperBound(transitionTimes, local + window)
+        if lo < hi {
+            for i in lo ..< hi {
+                let t = transitionTimes[i]
+                let beforeType: TZifLocalTimeType
+                if i == 0 {
+                    beforeType = block.types[0]
+                } else {
+                    beforeType = block.types[Int(block.transitionTypes[i - 1])]
+                }
+                let afterType = block.types[Int(block.transitionTypes[i])]
+                for cand in [t - 1, t, t + 1, t - 3600, t + 3600,
+                             local - Int64(beforeType.utoff), local - Int64(afterType.utoff)] {
+                    if Int64(localTime(at: cand).offset) + cand == local {
+                        candidates.insert(cand)
+                    }
+                }
             }
-            _ = beforeType
         }
-        // Deduplicate and sort.
-        var unique: [Int64] = []
-        var seen = Set<Int64>()
-        for c in candidates.sorted() where !seen.contains(c) {
-            seen.insert(c)
-            unique.append(c)
+        // The footer governs past the last table transition. Sample the footer
+        // transitions in a range around the local time's year and check the
+        // instants around each.
+        if let last = transitionTimes.last, let posix, local > last {
+            let year = POSTZEvaluator.utcYear(local)
+            for y in [year - 1, year, year + 1] {
+                for tr in POSTZEvaluator.transitions(inYear: y, tz: posix) {
+                    let r = POSTZEvaluator.offset(at: tr.utc, in: posix)
+                    for cand in [tr.utc - 1, tr.utc, tr.utc + 1, tr.utc - 3600, tr.utc + 3600,
+                                 local - Int64(r.offset)] {
+                        if Int64(localTime(at: cand).offset) + cand == local {
+                            candidates.insert(cand)
+                        }
+                    }
+                }
+            }
         }
+        let unique = candidates.sorted()
         switch unique.count {
         case 0:
             // No instant maps to this local time: a gap. The transition is
@@ -117,28 +158,11 @@ extension Zone {
         }
     }
 
-    /// Candidate instants from the POSIX footer rules for a local time.
-    private func footerCandidates(local: Int64, posix: POSTZString, after last: Int64) -> [Int64] {
-        // The footer gives the offset at any instant. A local time L maps to
-        // instants t where t + offset(t) == L. Check the instants around the
-        // year's transitions.
-        var out: [Int64] = []
-        // Sample the transitions in a range around the local time's year.
-        let year = POSTZEvaluator.utcYear(local)
-        for y in [year - 1, year, year + 1] {
-            for tr in POSTZEvaluator.transitions(inYear: y, tz: posix) {
-                let cand = tr.utc
-                let r = POSTZEvaluator.offset(at: cand, in: posix)
-                if cand + Int64(r.offset) == local {
-                    out.append(cand)
-                }
-            }
-        }
-        return out
-    }
-
     /// The transition a gapped local time fell into: the first transition
-    /// whose local time is greater than L (the clocks jumped over L).
+    /// whose local time is greater than L (the clocks jumped over L). For a
+    /// local time past the last table transition, the footer governs: the
+    /// transition is the first footer transition whose local time is greater
+    /// than L.
     private func gapTransition(for local: Int64) -> Int64 {
         let block = file.effective
         for (i, t) in transitionTimes.enumerated() {
@@ -147,6 +171,20 @@ extension Zone {
             let localAfter = t + Int64(afterType.utoff)
             if localAfter > local {
                 return t
+            }
+        }
+        // Past the last table transition: the footer governs. Find the first
+        // footer transition whose local time is greater than L.
+        if let posix {
+            let year = POSTZEvaluator.utcYear(local)
+            for y in [year - 1, year, year + 1] {
+                for tr in POSTZEvaluator.transitions(inYear: y, tz: posix) {
+                    let r = POSTZEvaluator.offset(at: tr.utc, in: posix)
+                    let localAfter = tr.utc + Int64(r.offset)
+                    if localAfter > local {
+                        return tr.utc
+                    }
+                }
             }
         }
         return transitionTimes.last ?? 0
