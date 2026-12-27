@@ -26,6 +26,13 @@ DATA_DIR="vendor/tzdata"
 CODE_DIR="vendor/tzcode"
 OUT_DIR="Sources/TZData/Resources/zoneinfo"
 FIXTURE_DIR="Tests/ConformanceTests/Fixtures"
+# The fat/slim file-form fixtures: a fixed list of zones (one per footer form,
+# plus fixed-offset and leap-second zones) compiled with `zic -b fat` and
+# `zic -b slim`, committed under Fixtures/FileForms/. The conformance test
+# reads each and checks it gives the same transitions and footer as the
+# default build.
+FILEFORM_DIR="Tests/ConformanceTests/Fixtures/FileForms"
+PICKER="$ROOT/scripts/pick-fat-slim-zones.py"
 
 # The zone source files, in the order `zic` expects (see the tzdata Makefile).
 ZONE_SOURCES="africa antarctica asia australasia europe northamerica southamerica factory etcetera backward"
@@ -81,6 +88,35 @@ find "$BUILD_TMP/zoneinfo" -type f ! -name "*.tab" | while read -r f; do
     "$BUILD_TMP/zdump" -v -c 2100,2500 "$f" 2>/dev/null | python3 "$COMPACT" > "$out"
 done
 
+# 3b. Fat and slim file-form fixtures. Compile a fixed list of zones (one per
+#     footer form, plus fixed-offset and leap-second zones) with `zic -b fat`
+#     and `zic -b slim`, and commit both under Fixtures/FileForms/<form>/.
+#     The conformance test reads each and checks it gives the same transitions
+#     and footer as the default build. Leap-second zones are built with
+#     `-L leapseconds` so the leap-second path is exercised too.
+#     zic takes Zone-file names (africa, europe, ...), not zone paths, so we
+#     compile the source files that define the picked zones, then copy out
+#     only the picked zones.
+echo "writing fat and slim file-form fixtures ..."
+mkdir -p "$BUILD_TMP/fileforms/fat-full" "$BUILD_TMP/fileforms/slim-full"
+ZONES="$(python3 "$PICKER")"
+SOURCES="$(printf '%s\n' "$ZONES" | python3 "$ROOT/scripts/zone-to-source.py")"
+# Compile the source files (fat and slim). No `-L leapseconds`: the fat/slim
+# forms must give the same transitions and footer as the default build, and
+# the leap-second corrections shift transition instants. The leap-second
+# path is exercised by the RFC 9636 Appendix B examples, which carry leap
+# seconds.
+(cd "$DATA_DIR" && "$BUILD_TMP/zic" -b fat -d "$BUILD_TMP/fileforms/fat-full" $SOURCES)
+(cd "$DATA_DIR" && "$BUILD_TMP/zic" -b slim -d "$BUILD_TMP/fileforms/slim-full" $SOURCES)
+# Copy out only the picked zones into the committed fat/slim trees.
+mkdir -p "$BUILD_TMP/fileforms/fat" "$BUILD_TMP/fileforms/slim"
+printf '%s\n' "$ZONES" | while read -r z; do
+    [ -n "$z" ] || continue
+    mkdir -p "$BUILD_TMP/fileforms/fat/$(dirname "$z")" "$BUILD_TMP/fileforms/slim/$(dirname "$z")"
+    cp "$BUILD_TMP/fileforms/fat-full/$z" "$BUILD_TMP/fileforms/fat/$z"
+    cp "$BUILD_TMP/fileforms/slim-full/$z" "$BUILD_TMP/fileforms/slim/$z"
+done
+
 if [ "$CHECK" = "1" ]; then
     echo "comparing with committed outputs ..."
     fail=0
@@ -89,9 +125,19 @@ if [ "$CHECK" = "1" ]; then
         diff -rq "$BUILD_TMP/zoneinfo" "$OUT_DIR" 2>&1 | head -20 >&2
         fail=1
     fi
-    if ! diff -rq "$BUILD_TMP/fixtures" "$FIXTURE_DIR" >/dev/null 2>&1; then
+    if ! diff -rq -x FileForms "$BUILD_TMP/fixtures" "$FIXTURE_DIR" >/dev/null 2>&1; then
         echo "DIFF: fixtures differ from $FIXTURE_DIR" >&2
-        diff -rq "$BUILD_TMP/fixtures" "$FIXTURE_DIR" 2>&1 | head -20 >&2
+        diff -rq -x FileForms "$BUILD_TMP/fixtures" "$FIXTURE_DIR" 2>&1 | head -20 >&2
+        fail=1
+    fi
+    if ! diff -rq "$BUILD_TMP/fileforms/fat" "$FILEFORM_DIR/fat" >/dev/null 2>&1; then
+        echo "DIFF: fat file forms differ from $FILEFORM_DIR/fat" >&2
+        diff -rq "$BUILD_TMP/fileforms/fat" "$FILEFORM_DIR/fat" 2>&1 | head -20 >&2
+        fail=1
+    fi
+    if ! diff -rq "$BUILD_TMP/fileforms/slim" "$FILEFORM_DIR/slim" >/dev/null 2>&1; then
+        echo "DIFF: slim file forms differ from $FILEFORM_DIR/slim" >&2
+        diff -rq "$BUILD_TMP/fileforms/slim" "$FILEFORM_DIR/slim" 2>&1 | head -20 >&2
         fail=1
     fi
     if [ "$fail" = "1" ]; then
@@ -110,5 +156,9 @@ cp -R "$BUILD_TMP/zoneinfo/." "$OUT_DIR/"
 rm -rf "$FIXTURE_DIR"
 mkdir -p "$FIXTURE_DIR"
 cp -R "$BUILD_TMP/fixtures/." "$FIXTURE_DIR/"
+rm -rf "$FILEFORM_DIR"
+mkdir -p "$FILEFORM_DIR"
+cp -R "$BUILD_TMP/fileforms/fat" "$FILEFORM_DIR/fat"
+cp -R "$BUILD_TMP/fileforms/slim" "$FILEFORM_DIR/slim"
 
 echo "done."

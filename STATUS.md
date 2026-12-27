@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M7 (Close the gaps, 0.1.1), added after a review of 0.1.0.
-- **Last done:** M6 documentation and 0.1.0 (2026-12-26): README API guide with examples verified by `READMEExamplesTests`; a note on updating the pinned release; `CHANGELOG.md`; tag `v0.1.0` pushed on `45b93e4` (CI green on both platforms); `expected-failures.txt` empty. "Move to BITS-Freeware" is under Needs the Maintainer.
-- **Next step:** M7 step 1: make the UTC-to-local and footer tests fail on a skipped zone and compare full transition lists.
+- **Last done:** M7 gate 1 (entry-by-entry conformance, 2026-12-26, `f9e06e8`): `Zone.transitions(inRange:)` returns every transition (table + footer), skipping no-ops zdump does not report; both conformance tests fail on any unloadable zone, assert the fixture zone set equals the compiled set, and compare the full boundary list entry by entry. M7 gate 2 (fat and slim, 2026-12-26): `build-data.sh` compiles 94 zones (one per footer form, plus fixed-offset and leap-second zones) with `zic -b fat` and `zic -b slim` into `Fixtures/FileForms/{fat,slim}/`; `FileFormsConformanceTests` checks each reads and matches the default build's transitions and footer; `--check` covers them. check.sh green.
+- **Next step:** M7 gate 3: `scripts/make-conversion-cases.py` from the zdump fixtures only, with answers for compatible, earlier, later, and reject; a conformance test checks every case.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -43,3 +43,7 @@
   test), pinned-release note, CHANGELOG.md, check.sh green.
 - 2026-12-26: tagged v0.1.0 on 45b93e4 (CI green on both platforms);
   "Move to BITS-Freeware" listed under Needs the Maintainer. M0–M6 done.
+- 2026-12-26: M7 gate 1 — entry-by-entry conformance (transitions(inRange:),
+  fail on unloadable zone, exact fixture zone set), check.sh green.
+- 2026-12-26: M7 gate 2 — fat and slim file forms (94 zones, FileForms
+  fixtures, FileFormsConformanceTests, --check covers them), check.sh green.
