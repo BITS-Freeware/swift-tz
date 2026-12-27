@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M7 (Close the gaps, 0.1.1), added after a review of 0.1.0.
-- **Last done:** M7 closeout (2026-12-26): all five gates done (entry-by-entry conformance, fat/slim file forms, 319,565 generated conversion cases, system-zoneinfo walk, bad-file error offsets); `expected-failures.txt` empty; `CHANGELOG.md` has a 0.1.1 entry; check.sh green.
-- **Next step:** tag `v0.1.1` on a green commit once CI confirms `126ea16`, then the milestone is complete.
+- **Current milestone:** M7 (Close the gaps, 0.1.1) — COMPLETE.
+- **Last done:** M7 closeout (2026-12-26): all five gates done (entry-by-entry conformance, fat/slim file forms, 319,565 generated conversion cases, system-zoneinfo walk, bad-file error offsets); `expected-failures.txt` empty; `CHANGELOG.md` has a 0.1.1 entry; tag `v0.1.1` pushed on `126ea16` (CI green on both platforms).
+- **Next step:** none — M7 is done and `v0.1.1` is tagged. Await the maintainer on the BITS-Freeware move; otherwise keep `scripts/check.sh` green.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -58,3 +58,4 @@
   start), check.sh green.
 - 2026-12-26: M7 closeout — all five gates done, expected-failures.txt empty,
   CHANGELOG.md 0.1.1 entry, check.sh green. Tag v0.1.1 pending CI on 126ea16.
+- 2026-12-26: tagged v0.1.1 on 126ea16 (CI green on both platforms). M7 done.
