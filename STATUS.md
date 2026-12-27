@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M7 (Close the gaps, 0.1.1), added after a review of 0.1.0.
-- **Last done:** M7 gate 4 (platform files, 2026-12-26): `SystemZoneinfoTests` walks the system zoneinfo directory (`/usr/share/zoneinfo`, resolving its symlink on macOS), reads every TZif file by its magic, and fails on any error; it reads 599 files and skips the 5 non-TZif metadata files, comparing nothing. Skipped with a note only when the directory is missing. check.sh green.
-- **Next step:** M7 gate 5: check each hand-built bad file's error gives the offset and the RFC section, not only its message.
+- **Last done:** M7 gate 5 (error locations, 2026-12-26): every hand-built bad file's error now gives the byte offset and the RFC 9636 section, not only its message. `TZifError` carries `offset` and `rule`; the designation and leap-second checks now pass the section's start offset so their errors name the offending byte. `TZifBadFileTests.expectError` requires both. All 13 bad-file tests pass. check.sh green.
+- **Next step:** M7 closeout: `expected-failures.txt` empty, `CHANGELOG.md` 0.1.1 entry, tag `v0.1.1` on a green commit, "Move to BITS-Freeware" under Needs the Maintainer.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -53,3 +53,6 @@
 - 2026-12-26: M7 gate 4 — platform files (SystemZoneinfoTests walks the system
   zoneinfo, reads 599 TZif files, skips 5 non-TZif, fails on any error),
   check.sh green.
+- 2026-12-26: M7 gate 5 — error locations (bad-file errors give the byte offset
+  and RFC 9636 section; designation and leap-second checks pass the section
+  start), check.sh green.

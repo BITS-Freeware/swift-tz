@@ -29,18 +29,20 @@ final class TZifBadFileTests: XCTestCase {
         return b
     }
 
-    private func expectError(_ bytes: [UInt8], rule: String, offset: Int? = nil,
+    private func expectError(_ bytes: [UInt8], rule: String, offset: Int,
                              file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertThrowsError(try TZifReader.parse(bytes), file: file, line: line) { error in
             guard let e = error as? TZifError else {
                 XCTFail("expected TZifError, got \(error)", file: file, line: line)
                 return
             }
+            // M7 gate 5: the error must give the offset and the RFC section,
+            // not only its message.
+            XCTAssertEqual(e.offset, offset, "error offset", file: file, line: line)
+            XCTAssertTrue(e.rule.contains("RFC 9636"), "error rule \(e.rule) does not name RFC 9636",
+                          file: file, line: line)
             XCTAssertTrue(e.rule.contains(rule), "error rule \(e.rule) does not mention \(rule)",
                           file: file, line: line)
-            if let offset {
-                XCTAssertEqual(e.offset, offset, "error offset", file: file, line: line)
-            }
         }
     }
 
@@ -60,40 +62,40 @@ final class TZifBadFileTests: XCTestCase {
         var b = validV1()
         // typecnt at offset 36.
         b[36] = 0; b[37] = 0; b[38] = 0; b[39] = 0
-        expectError(b, rule: "§3.1")
+        expectError(b, rule: "§3.1", offset: 36)
     }
 
     func testZeroCharcnt() {
         var b = validV1()
         // charcnt at offset 40.
         b[40] = 0; b[41] = 0; b[42] = 0; b[43] = 0
-        expectError(b, rule: "§3.1")
+        expectError(b, rule: "§3.1", offset: 40)
     }
 
     func testIsutcntNotZeroOrTypecnt() {
         var b = validV1()
         // isutcnt at offset 20: set to 2 while typecnt is 1.
         b[20] = 0; b[21] = 0; b[22] = 0; b[23] = 2
-        expectError(b, rule: "§3.1")
+        expectError(b, rule: "§3.1", offset: 24)
     }
 
     func testIsstdcntNotZeroOrTypecnt() {
         var b = validV1()
         // isstdcnt at offset 24: set to 2 while typecnt is 1.
         b[24] = 0; b[25] = 0; b[26] = 0; b[27] = 2
-        expectError(b, rule: "§3.1")
+        expectError(b, rule: "§3.1", offset: 28)
     }
 
     func testTruncatedFile() {
         var b = validV1()
         b.removeLast(3)  // cut into the indicators
-        expectError(b, rule: "RFC 9636")
+        expectError(b, rule: "§3.2", offset: 50)
     }
 
     func testTrailingOctets() {
         var b = validV1()
         b.append(0xFF)  // one octet too many
-        expectError(b, rule: "§3.1")
+        expectError(b, rule: "§3.1", offset: 56)
     }
 
     func testUnsortedTransitionTimes() {
@@ -116,8 +118,8 @@ final class TZifBadFileTests: XCTestCase {
         b.append(contentsOf: [0x00, 0x00, 0x00, 0x00])  // utoff
         b.append(0x00)  // isdst
         b.append(0x00)  // desigidx
-        b.append(contentsOf: [0x55, 0x54, 0x43, 0x00])  // "UTC\0"
-        expectError(b, rule: "§3.2")
+        b.append(contentsOf: [0x55, 0x54, 0x43, 0x00])
+        expectError(b, rule: "§3.2", offset: 48)
     }
 
     func testTransitionTypeOutOfRange() {
@@ -138,7 +140,7 @@ final class TZifBadFileTests: XCTestCase {
         b.append(0x00)
         b.append(0x00)
         b.append(contentsOf: [0x55, 0x54, 0x43, 0x00])
-        expectError(b, rule: "§3.2")
+        expectError(b, rule: "§3.2", offset: 48)
     }
 
     func testDesignationNotNULTerminated() {
@@ -151,7 +153,7 @@ final class TZifBadFileTests: XCTestCase {
         var c = validV1()
         c[40] = 0; c[41] = 0; c[42] = 0; c[43] = 4  // charcnt = 4
         c[50] = 0x55; c[51] = 0x54; c[52] = 0x43; c[53] = 0x44  // "UTCD" no NUL
-        expectError(c, rule: "§3.2")
+        expectError(c, rule: "§3.2", offset: 50)
         _ = b
     }
 
@@ -177,7 +179,7 @@ final class TZifBadFileTests: XCTestCase {
         // leap second 1: occurrence 94694401, correction 5 (differs by 4).
         b.append(contentsOf: [0x05, 0xA4, 0xEC, 0x01])
         b.append(contentsOf: [0x00, 0x00, 0x00, 0x05])
-        expectError(b, rule: "§3.2")
+        expectError(b, rule: "§3.2", offset: 62)
     }
 
     func testValidV1Parses() {

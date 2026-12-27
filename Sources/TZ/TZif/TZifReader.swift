@@ -193,10 +193,12 @@ func readDataBlock(
     // RFC 9636 §3.2), so the string at an index is read from the octets, not
     // from a pre-split list.
     let charBytes = try p.take(header.charcnt, rule: "RFC 9636 §3.2")
-    try checkDesignationsTerminated(charBytes)
+    let charStart = p.offset - header.charcnt
+    try checkDesignationsTerminated(charBytes, start: charStart)
     let designations = charBytes
 
     // Leap-second records.
+    let leapStart = p.offset
     var leapSeconds: [TZifLeapSecond] = []
     leapSeconds.reserveCapacity(header.leapcnt)
     for _ in 0 ..< header.leapcnt {
@@ -204,7 +206,7 @@ func readDataBlock(
         let corr = try p.takeI32()
         leapSeconds.append(TZifLeapSecond(occurrence: occur, correction: corr))
     }
-    try checkLeapSeconds(leapSeconds, version: version, timeSize: timeSize)
+    try checkLeapSeconds(leapSeconds, version: version, timeSize: timeSize, start: leapStart)
 
     // Standard/wall indicators.
     var isStandard: [Bool] = []
@@ -250,14 +252,16 @@ func readDataBlock(
 
 /// Check that the designation octets are NUL-terminated (§3.2): a NUL MUST
 /// exist at or after every designation index, and the block ends with a NUL.
-func checkDesignationsTerminated(_ bytes: [UInt8]) throws {
+func checkDesignationsTerminated(_ bytes: [UInt8], start: Int) throws {
     guard let lastNUL = bytes.lastIndex(of: 0) else {
         throw TZifError(
+            offset: start,
             rule: "RFC 9636 §3.2",
             message: "time zone designations must contain a NUL octet")
     }
     if lastNUL != bytes.count - 1 {
         throw TZifError(
+            offset: start + lastNUL,
             rule: "RFC 9636 §3.2",
             message: "time zone designations must end with a NUL octet; \(bytes.count - 1 - lastNUL) trailing octet(s) after the last NUL")
     }
@@ -279,12 +283,13 @@ func decodesASCII(_ bytes: ArraySlice<UInt8>) -> String {
 /// `version` is the file's version; the version-4 expiration exemption
 /// (the last two records MAY share a correction) applies only to the
 /// version 2+ block of a version 4 file, which is the 8-octet block.
-func checkLeapSeconds(_ records: [TZifLeapSecond], version: Int?, timeSize: Int) throws {
+func checkLeapSeconds(_ records: [TZifLeapSecond], version: Int?, timeSize: Int, start: Int) throws {
     // Strictly ascending occurrence (§3.2).
     if records.count > 1 {
         for i in 1 ..< records.count {
             if records[i].occurrence <= records[i - 1].occurrence {
                 throw TZifError(
+                    offset: start + i * (timeSize + 4),
                     rule: "RFC 9636 §3.2",
                     message: "leap-second occurrences must be strictly ascending; \(records[i].occurrence) follows \(records[i - 1].occurrence)")
             }
@@ -294,6 +299,7 @@ func checkLeapSeconds(_ records: [TZifLeapSecond], version: Int?, timeSize: Int)
     // The first occurrence, if present, MUST be non-negative (§3.2).
     if records[0].occurrence < 0 {
         throw TZifError(
+            offset: start,
             rule: "RFC 9636 §3.2",
             message: "the first leap-second occurrence MUST be non-negative, got \(records[0].occurrence)")
     }
@@ -311,11 +317,13 @@ func checkLeapSeconds(_ records: [TZifLeapSecond], version: Int?, timeSize: Int)
                     continue  // version 4 expiration: last two records MAY match
                 }
                 throw TZifError(
+                    offset: start + i * (timeSize + 4),
                     rule: "RFC 9636 §3.2",
                     message: "leap-second correction \(records[i].correction) at index \(i) must differ from the previous (\(records[i - 1].correction)) by ±1")
             }
             if delta != 1 && delta != -1 {
                 throw TZifError(
+                    offset: start + i * (timeSize + 4),
                     rule: "RFC 9636 §3.2",
                     message: "leap-second correction \(records[i].correction) at index \(i) must differ from the previous (\(records[i - 1].correction)) by ±1, got \(delta)")
             }
