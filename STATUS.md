@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M7 (Close the gaps, 0.1.1), added after a review of 0.1.0.
-- **Last done:** M7 gate 3 (conversion cases, 2026-12-26): `scripts/make-conversion-cases.py` derives 319,565 local-to-UTC cases from the zdump fixtures only (one second and one hour on each side of every transition, the middle of each gap, the middle of each overlap), with the answer for compatible, earlier, later, and reject; `ConversionCasesConformanceTests` checks every case against the library. The cases exposed and fixed three `resolve` bugs: local times before the first transition (the LMT era), the footer consulted for table-region local times, and the footer candidate search missing instants away from a transition. `resolve` now searches a window around the local time and verifies every candidate with `localTime`. check.sh green.
-- **Next step:** M7 gate 4: walk the system zoneinfo on macOS/Linux, read every TZif file, fail on any error, skip with a note only if the directory is missing.
+- **Last done:** M7 gate 4 (platform files, 2026-12-26): `SystemZoneinfoTests` walks the system zoneinfo directory (`/usr/share/zoneinfo`, resolving its symlink on macOS), reads every TZif file by its magic, and fails on any error; it reads 599 files and skips the 5 non-TZif metadata files, comparing nothing. Skipped with a note only when the directory is missing. check.sh green.
+- **Next step:** M7 gate 5: check each hand-built bad file's error gives the offset and the RFC section, not only its message.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -50,3 +50,6 @@
 - 2026-12-26: M7 gate 3 — conversion cases (make-conversion-cases.py, 319,565
   cases from the fixtures only, ConversionCasesConformanceTests), fixed three
   resolve bugs (LMT era, footer guard, footer candidate search), check.sh green.
+- 2026-12-26: M7 gate 4 — platform files (SystemZoneinfoTests walks the system
+  zoneinfo, reads 599 TZif files, skips 5 non-TZif, fails on any error),
+  check.sh green.
