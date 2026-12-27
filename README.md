@@ -2,7 +2,7 @@
 
 Time zones for Swift, the same on every platform: the TZif format (RFC 9636), POSIX TZ rules, and the IANA time zone database at one pinned release, with UTC-to-local and local-to-UTC conversion held to the reference `zdump` output for every zone. No dependencies. Works on macOS, iOS, and Linux.
 
-Status: 0.1.0. See `ROADMAP.md`, `STATUS.md`, and `CHANGELOG.md`. License: MIT.
+Status: 0.1.1. See `ROADMAP.md`, `STATUS.md`, and `CHANGELOG.md`. License: MIT.
 
 ## Install
 
@@ -10,7 +10,7 @@ Add the package to your `Package.swift`:
 
 ```swift
 .dependencies: [
-    .package(url: "https://github.com/Zyniker13/Geist8.git", from: "0.1.0"),
+    .package(url: "https://github.com/BITS-Freeware/swift-tz.git", from: "0.1.1"),
 ]
 ```
 
