@@ -2,7 +2,7 @@
 
 - **Current milestone:** M7 (Close the gaps, 0.1.1) — COMPLETE.
 - **Last done:** M7 closeout (2026-12-26): all five gates done (entry-by-entry conformance, fat/slim file forms, 319,565 generated conversion cases, system-zoneinfo walk, bad-file error offsets); `expected-failures.txt` empty; `CHANGELOG.md` has a 0.1.1 entry; tag `v0.1.1` pushed on `126ea16` (CI green on both platforms).
-- **Next step:** none — M7 is done and `v0.1.1` is tagged. Await the maintainer on the BITS-Freeware move; otherwise keep `scripts/check.sh` green.
+- **Next step:** none. Version 0.1.1 is released, and the repository lives in BITS-Freeware.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0)
@@ -16,9 +16,11 @@
 
 ## Needs the Maintainer
 
-- Move to BITS-Freeware (after M7 and `v0.1.1`).
+- Nothing.
 
 ## Log
+
+- 2026-12-27: moved to BITS-Freeware/swift-tz; README install URL and status updated.
 
 - 2026-12-26: repository set up with README, AGENTS, ROADMAP, and STATUS.
 - 2026-12-26: M0 skeleton — packages, vendored tzdata/tzcode 2026f, build
