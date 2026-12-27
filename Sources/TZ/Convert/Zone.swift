@@ -107,4 +107,103 @@ public struct Zone: Sendable {
         }
         return lo
     }
+
+    /// Every transition in `[from, to)`: the instants at which the zone's
+    /// local time changes, each with the local time in effect AT that instant
+    /// (the new offset, abbreviation, and DST flag), in ascending order.
+    ///
+    /// The transitions come from the file's transition table; past the last
+    /// table transition, from the footer's POSIX TZ rules when the string is
+    /// non-empty (RFC 9636 §3.2). This is the list a `zdump -v` fixture
+    /// records, so a conformance test can compare it entry by entry.
+    public func transitions(inRange from: Int64, to: Int64) -> [Transition] {
+        var out: [Transition] = []
+        let block = file.effective
+        // The transition table, in range. A transition whose offset, DST flag,
+        // and abbreviation all equal the previous transition's is a no-op the
+        // reference `zdump` does not report (it prints a line only when the
+        // local time changes), so it is skipped here too.
+        let lo = Self.upperBound(transitionTimes, from)
+        var i = lo
+        var prev: Transition?
+        while i < transitionTimes.count, transitionTimes[i] < to {
+            let t = transitionTimes[i]
+            let typeIndex = Int(block.transitionTypes[i])
+            let type = block.types[typeIndex]
+            let tr = Transition(
+                utc: t,
+                offset: Int(type.utoff),
+                abbreviation: designation(block, type),
+                isDST: type.isDST)
+            // The first transition in the range is always reported; later ones
+            // are compared against the previous reported transition.
+            if let prev, prev.offset == tr.offset, prev.isDST == tr.isDST,
+               prev.abbreviation == tr.abbreviation {
+                i += 1
+                continue
+            }
+            out.append(tr)
+            prev = tr
+            i += 1
+        }
+        // Past the last table transition, the footer governs. The footer's
+        // first transition is the first one STRICTLY AFTER the last table
+        // transition (the table already records the transition at tableEnd;
+        // the footer picks up from there). Start the footer walk one second
+        // past the last table transition so the boundary is not doubled.
+        let tableEnd = transitionTimes.last
+        if let posix {
+            let footerStart: Int64
+            if tableEnd == nil {
+                footerStart = from
+            } else if from > tableEnd! {
+                footerStart = from
+            } else {
+                footerStart = tableEnd! + 1
+            }
+            if footerStart < to {
+                out += footerTransitions(posix: posix, from: max(footerStart, from), to: to)
+            }
+        }
+        out.sort { $0.utc < $1.utc }
+        return out
+    }
+
+    /// The transitions the POSIX footer rules produce in `[from, to)`, found
+    /// by walking the years the range spans.
+    private func footerTransitions(posix: POSTZString, from: Int64, to: Int64) -> [Transition] {
+        var out: [Transition] = []
+        let startYear = POSTZEvaluator.utcYear(from) - 1
+        let endYear = POSTZEvaluator.utcYear(to) + 1
+        for year in startYear ... endYear {
+            for tr in POSTZEvaluator.transitions(inYear: year, tz: posix) {
+                guard tr.utc >= from, tr.utc < to else { continue }
+                let r = POSTZEvaluator.offset(at: tr.utc, in: posix)
+                out.append(
+                    Transition(
+                        utc: tr.utc, offset: r.offset, abbreviation: r.abbr, isDST: r.isDST))
+            }
+        }
+        return out
+    }
+
+    /// One transition: the instant it happens and the local time in effect
+    /// at that instant.
+    public struct Transition: Sendable, Equatable {
+        /// The UTC instant of the transition.
+        public let utc: Int64
+        /// Seconds added to UTC at the transition (positive east).
+        public let offset: Int
+        /// The abbreviation in effect at the transition.
+        public let abbreviation: String
+        /// Whether the transition is into daylight saving time.
+        public let isDST: Bool
+
+        public init(utc: Int64, offset: Int, abbreviation: String, isDST: Bool) {
+            self.utc = utc
+            self.offset = offset
+            self.abbreviation = abbreviation
+            self.isDST = isDST
+        }
+    }
 }

@@ -140,7 +140,7 @@ func readDataBlock(
     var transitionTimes: [Int64] = []
     transitionTimes.reserveCapacity(header.timecnt)
     for _ in 0 ..< header.timecnt {
-        let t = try timeSize == 4 ? Int64(try p.takeI32()) : try p.takeI64()
+        let t = timeSize == 4 ? Int64(try p.takeI32()) : try p.takeI64()
         transitionTimes.append(t)
     }
     // Strictly ascending (§3.2).
@@ -197,10 +197,9 @@ func readDataBlock(
     let designations = charBytes
 
     // Leap-second records.
-    let leapRecordSize = timeSize + 4
     var leapSeconds: [TZifLeapSecond] = []
     leapSeconds.reserveCapacity(header.leapcnt)
-    for i in 0 ..< header.leapcnt {
+    for _ in 0 ..< header.leapcnt {
         let occur = timeSize == 4 ? Int64(try p.takeI32()) : try p.takeI64()
         let corr = try p.takeI32()
         leapSeconds.append(TZifLeapSecond(occurrence: occur, correction: corr))
@@ -271,7 +270,7 @@ func decodesASCII(_ bytes: ArraySlice<UInt8>) -> String {
     var s = ""
     s.reserveCapacity(bytes.count)
     for b in bytes {
-        s.unicodeScalars.append(Unicode.Scalar(b) ?? Unicode.Scalar(0xFFFD)!)
+        s.unicodeScalars.append(Unicode.Scalar(b))
     }
     return s
 }

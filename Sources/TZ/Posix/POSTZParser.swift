@@ -39,6 +39,7 @@ private struct Parser {
         pos < chars.count ? chars[pos] : nil
     }
 
+    @discardableResult
     private mutating func advance() -> Character? {
         guard pos < chars.count else { return nil }
         defer { pos += 1 }

@@ -3,121 +3,149 @@ import XCTest
 @testable import TZ
 @testable import TZData
 
-/// M2: the footer pass to 2500. For every zone, parse the footer's TZ
-/// string, generate the DST transitions from 2100 to 2500, and compare
-/// them with the `zdump` footer fixture (which lists every transition the
-/// reference produces in that range, with its offset, abbreviation, and DST
-/// flag).
+/// M7: the footer pass to 2500, held entry by entry.
 ///
-/// The fixture lines are `<YYYY>-<MM>-<DD>T<hh>:<mm>:<ss> <gmtoff> <isdst> <ABBR>`.
+/// The fixtures under `Tests/ConformanceTests/Fixtures/` are one file per
+/// zone (`Continent_City.footer.txt`, the zone path with every "/" replaced
+/// by "_"): every transition `zdump -v -c 2100,2500` reports in that range,
+/// each line `<YYYY>-<MM>-<DD>T<hh>:<mm>:<ss> <gmtoff> <isdst> <ABBR>`. A
+/// zone whose TZ string has no future rules (or whose file has no footer)
+/// gets an empty fixture.
+///
+/// M7's gate: the test fails if ANY fixture zone does not load or does not
+/// match — no zone is silently skipped. The comparison is entry by entry
+/// over the whole transition list (`Zone.transitions(inRange:)`), not just
+/// the instants the fixture happens to name, and the fixture's zone set must
+/// be exactly the compiled zone set.
 final class FooterConformanceTests: XCTestCase {
-    struct FooterLine {
-        let utc: Int64
-        let offset: Int
-        let isDST: Bool
-        let abbr: String
+    private static let from2100: Int64 = 4102444800  // 2100-01-01T00:00:00Z
+    private static let to2500: Int64 = 16725225600  // 2500-01-01T00:00:00Z (zdump's upper bound)
 
-        init?(_ line: Substring) {
-            let parts = line.split(separator: " ")
-            guard parts.count >= 4 else { return nil }
-            guard let epoch = FooterLine.epoch(parts[0]) else { return nil }
-            guard let off = Int(parts[1]), let dst = Int(parts[2]) else { return nil }
-            self.utc = epoch
-            self.offset = off
-            self.isDST = dst == 1
-            self.abbr = String(parts[3])
-        }
-
-        /// Parse "YYYY-MM-DDThh:mm:ss" into a Unix epoch (proleptic Gregorian).
-        static func epoch(_ s: Substring) -> Int64? {
-            guard let t = s.firstIndex(of: "T") else { return nil }
-            let datePart = s[s.startIndex ..< t]
-            let timePart = s[s.index(after: t)...]
-            let dp = datePart.split(separator: "-")
-            let tp = timePart.split(separator: ":")
-            guard dp.count == 3, tp.count == 3,
-                  let y = Int(dp[0]), let m = Int(dp[1]), let d = Int(dp[2]),
-                  let hh = Int(tp[0]), let mi = Int(tp[1]), let ss = Int(tp[2])
-            else { return nil }
-            return daysFromCivil(y, m, d) * 86400 + Int64(hh * 3600 + mi * 60 + ss)
-        }
-
-        static func daysFromCivil(_ y: Int, _ m: Int, _ d: Int) -> Int64 {
-            let y2 = m <= 2 ? y - 1 : y
-            let era = floorDiv(y2, 400)
-            let yoe = y2 - era * 400
-            let doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1
-            let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
-            return Int64(era * 146097 + doe - 719468)
-        }
-
-        static func floorDiv(_ a: Int, _ b: Int) -> Int {
-            let q = a / b
-            let r = a % b
-            return (r != 0 && ((r < 0) != (b < 0))) ? q - 1 : q
-        }
-    }
-
-    private func footerFixtures() throws -> [(zone: String, lines: [FooterLine])] {
+    private func footerFixtures() throws -> [(zone: String, lines: [UTCToLocalConformanceTests.FixtureLine])] {
         let dir = try XCTUnwrap(
             Bundle.module.url(forResource: "Fixtures", withExtension: nil))
         let fm = FileManager.default
         let names = try fm.contentsOfDirectory(atPath: dir.path)
             .filter { $0.hasSuffix(".footer.txt") }
             .sorted()
-        var out: [(String, [FooterLine])] = []
+        XCTAssertFalse(names.isEmpty, "no footer fixtures found")
+        var out: [(String, [UTCToLocalConformanceTests.FixtureLine])] = []
         for name in names {
-            let zone = String(name.dropLast(".footer.txt".count))
-            let text = try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
-            var lines: [FooterLine] = []
-            for line in text.split(separator: "\n") {
-                if let fl = FooterLine(line) { lines.append(fl) }
+            let base = String(name.dropLast(".footer.txt".count))
+            // M7: a fixture whose zone does not exist in the compiled tree is
+            // a failure, not a silent skip.
+            guard let zone = FixtureResolution.zone(forFixtureBase: base) else {
+                XCTFail("footer fixture \(name) has no matching compiled zone")
+                continue
             }
-            out.append((zone.replacingOccurrences(of: "_", with: "/"), lines))
+            let text = try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
+            var lines: [UTCToLocalConformanceTests.FixtureLine] = []
+            for line in text.split(separator: "\n") {
+                if let fl = UTCToLocalConformanceTests.FixtureLine(line) { lines.append(fl) }
+            }
+            out.append((zone, lines))
         }
         return out
     }
 
-    private func tzString(of zone: String) throws -> String? {
+    private func loadZone(_ name: String) throws -> Zone {
         let root = try XCTUnwrap(
             TZData.bundle.url(forResource: "Resources", withExtension: nil)?
                 .appendingPathComponent("zoneinfo"))
-        let url = root.appendingPathComponent(zone)
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        // Some "zones" are not TZif files (the .tab metadata, or a zone whose
-        // file is a link target name); skip anything that does not parse.
-        guard let f = try? TZifReader.parse(contentsOf: url) else { return nil }
-        return f.tzString
+        let url = root.appendingPathComponent(name)
+        let bytes = [UInt8](try Data(contentsOf: url))
+        return try Zone(name: name, bytes: bytes)
     }
 
-    /// The footer fixtures for 2100–2500 list the transitions zdump reports.
-    /// For each zone with a non-empty TZ string, generate the transitions
-    /// from the parsed string year by year and check that every fixture
-    /// transition's offset, abbreviation, and DST flag match the evaluator.
+    /// Every footer fixture zone loads and its full transition list over
+    /// 2100–2500 matches the fixture entry by entry. Fails on the first zone
+    /// that does not load or does not match.
     func testFooterTransitionsMatchForEveryZone() throws {
         let fixtures = try footerFixtures()
-        XCTAssertFalse(fixtures.isEmpty)
         var mismatches: [String] = []
         var checkedZones = 0
+        var checkedTransitions = 0
+
         for (zone, lines) in fixtures {
-            guard let tzStr = try tzString(of: zone), !tzStr.isEmpty else { continue }
-            guard let tz = POSTZParser.parse(tzStr) else {
-                mismatches.append("\(zone): TZ string did not parse: \(tzStr)")
+            // M7: a zone that does not load is a failure, not a skip.
+            let z: Zone
+            do {
+                z = try loadZone(zone)
+            } catch {
+                XCTFail("zone \(zone) failed to load: \(error)")
                 continue
             }
             checkedZones += 1
-            // Check each fixture transition against the evaluator at that instant.
-            for fl in lines {
-                let r = POSTZEvaluator.offset(at: fl.utc, in: tz)
-                if r.offset != fl.offset || r.abbr != fl.abbr || r.isDST != fl.isDST {
-                    mismatches.append(
-                        "\(zone) @\(fl.utc): evaluator (\(r.offset),\(r.abbr),\(r.isDST)) != fixture (\(fl.offset),\(fl.abbr),\(fl.isDST)) [\(tzStr)]")
-                    if mismatches.count > 20 { break }
-                }
+
+            let want = lines
+            // Anchor to the fixture's own first line (the instant just before
+            // its first transition), so the zone's list lines up entry by
+            // entry with the fixture's without guessing zdump's limits.
+            let start: Int64
+            if let first = lines.first {
+                start = first.utc - 1
+            } else {
+                start = Self.from2100
             }
-            if mismatches.count > 20 { break }
+            // The footer fixture uses the same two-line-per-transition boundary
+            // convention as the zone fixture: the instant just before (old
+            // state) and the transition instant (new state). Build the same
+            // boundary list from the zone.
+            let got = Self.boundaryList(zone: z, from: start, to: Self.to2500)
+
+            if got != want {
+                let diff = Self.firstDifference(got, want)
+                mismatches.append("\(zone): \(diff)")
+                if mismatches.count > 20 { break }
+            }
+            checkedTransitions += want.count
         }
+
+        // M7: the fixture's zone set is exactly the compiled zone set.
+        let fixtureZones = Set(fixtures.map { $0.zone })
+        let compiled = try FixtureResolution.compiledZoneNames()
+        let missing = compiled.subtracting(fixtureZones)
+        let extra = fixtureZones.subtracting(compiled)
+        XCTAssertTrue(missing.isEmpty, "compiled zones without a footer fixture: \(missing.sorted().prefix(10))")
+        XCTAssertTrue(extra.isEmpty, "footer fixtures without a compiled zone: \(extra.sorted().prefix(10))")
+
         XCTAssertGreaterThan(checkedZones, 100, "too few zones checked: \(checkedZones)")
+        XCTAssertGreaterThan(checkedTransitions, 1000, "too few transitions checked")
         XCTAssertTrue(mismatches.isEmpty, "footer mismatches:\n" + mismatches.joined(separator: "\n"))
+    }
+
+    private static func firstDifference(
+        _ got: [UTCToLocalConformanceTests.FixtureLine],
+        _ want: [UTCToLocalConformanceTests.FixtureLine]
+    ) -> String {
+        if got.count != want.count {
+            return "count \(got.count) != \(want.count)"
+        }
+        for (g, w) in zip(got, want) {
+            if g != w {
+                return "at \(g.utc): got (\(g.offset),\(g.abbr),\(g.isDST)) != fixture (\(w.offset),\(w.abbr),\(w.isDST))"
+            }
+        }
+        return "lists differ"
+    }
+
+    /// The state-change boundary list `zdump -v` prints: for each transition in
+    /// `[from, to)`, the instant just before (old state) and the transition
+    /// instant (new state).
+    private static func boundaryList(
+        zone: Zone, from: Int64, to: Int64
+    ) -> [UTCToLocalConformanceTests.FixtureLine] {
+        var out: [UTCToLocalConformanceTests.FixtureLine] = []
+        let transitions = zone.transitions(inRange: from, to: to)
+        for t in transitions {
+            let before = zone.localTime(at: t.utc - 1)
+            out.append(
+                UTCToLocalConformanceTests.FixtureLine(
+                    utc: t.utc - 1, offset: before.offset, isDST: before.isDST, abbr: before.abbreviation))
+            out.append(
+                UTCToLocalConformanceTests.FixtureLine(
+                    utc: t.utc, offset: t.offset, isDST: t.isDST, abbr: t.abbreviation))
+        }
+        return out
     }
 }
